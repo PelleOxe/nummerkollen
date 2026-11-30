@@ -125,7 +125,7 @@ dialog::backdrop{background:#0008}
 </header>
 
 <div class="card">
-  <p style="margin-top:0">Välj en katalog. Appen läser alla <b>jpg</b>- och <b>png</b>-filer vars namn börjar med ett tal följt av komma, t.ex. <i>2654, hej kalle.jpg</i>. Har filerna ett prefix före numret (t.ex. <i>A_2654, …</i>) väljer du det nedan.</p>
+  <p style="margin-top:0">Välj en katalog. Appen läser alla <b>jpg</b>-, <b>png</b>- och <b>tif</b>-filer vars namn börjar med ett tal följt av komma, t.ex. <i>2654, hej kalle.jpg</i>. Har filerna ett prefix före numret (t.ex. <i>A_2654, …</i>) väljer du det nedan.</p>
   <div class="row">
     <button class="primary" id="pick">Välj katalog…</button>
     <button id="refresh" hidden>↻ Uppdatera listan</button>
@@ -196,7 +196,7 @@ dialog::backdrop{background:#0008}
   </div>
   <div class="card">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0">Ignorerade bildfiler <span class="muted" id="ignN"></span></h2><button id="cpign">Kopiera</button></div>
-    <p class="muted small" style="margin:6px 0 8px">jpg/png-filer vars namn inte börjar med (valt prefix och) tal + komma. Klicka ✎ eller högerklicka på namnet för att byta namn, så att filen blir godkänd.</p>
+    <p class="muted small" style="margin:6px 0 8px">jpg/png/tif-filer vars namn inte börjar med (valt prefix och) tal + komma. Klicka ✎ eller högerklicka på namnet för att byta namn, så att filen blir godkänd.</p>
     <div id="ign"></div>
   </div>
  </div>
@@ -204,7 +204,7 @@ dialog::backdrop{background:#0008}
 
 <div class="card" id="imgCard" hidden>
   <h2>Bilddubbletter</h2>
-  <p class="muted small" style="margin:0 0 10px">Jämför själva bilderna (jpg/png), inte bara namnen. Identiska filer hittas exakt. Liknande bilder hittas genom att jämföra tre mått: medelfärgen i 4×4 rutor, ljuset i 8×8 rutor och kanternas riktning. Alla tre måste stämma, och träffarna kontrolleras sedan med en detaljjämförelse, så olika motiv med liknande uppbyggnad sorteras bort. Därefter jämförs bildpunkterna efter inpassning: lika bilder visas som Dubbletter, olika bilder av samma motiv under Samma motiv. Toleransen anger högsta tillåtna avstånd. Inget laddas upp och inget ändras eller raderas.</p>
+  <p class="muted small" style="margin:0 0 10px">Jämför själva bilderna (jpg/png/tif), inte bara namnen. Identiska filer hittas exakt. Liknande bilder hittas genom att jämföra tre mått: medelfärgen i 4×4 rutor, ljuset i 8×8 rutor och kanternas riktning. Alla tre måste stämma, och träffarna kontrolleras sedan med en detaljjämförelse, så olika motiv med liknande uppbyggnad sorteras bort. Därefter jämförs bildpunkterna efter inpassning: lika bilder visas som Dubbletter, olika bilder av samma motiv under Samma motiv. Toleransen anger högsta tillåtna avstånd. Inget laddas upp och inget ändras eller raderas.</p>
   <div class="row" style="margin:0 0 14px">
     <b>Visa:</b>
     <label><input type="radio" name="clsMode" value="dup" checked> Dubbletter <span class="muted small">(samma bild, olika storlek eller beskärning)</span></label>
@@ -225,7 +225,7 @@ dialog::backdrop{background:#0008}
     </div>
     <div id="refProgWrap" hidden style="margin-top:10px"><progress id="refProg" max="1" value="0"></progress><div class="muted small" id="refTxt"></div></div>
     <div id="refRes"></div>
-    <input type="file" id="refFile" accept="image/jpeg,image/png" hidden>
+    <input type="file" id="refFile" accept="image/jpeg,image/png,image/tiff,.tif,.tiff" hidden>
   </div>
   <h3 style="margin:0 0 6px;font-size:1rem">Sök dubbletter i hela katalogen</h3>
   <div class="row">
@@ -242,7 +242,7 @@ dialog::backdrop{background:#0008}
 
 <div class="card" id="findCard" hidden>
   <h2>Sök i filnamn</h2>
-  <p class="muted small" style="margin:0 0 10px">Sök på text i filnamnen (jpg/png), till exempel ett felstavat ord. Markera de filer du vill rätta och klicka "Rätta markerade", eller klicka ✎ vid en enskild fil. Du skriver själv det rättade namnet.</p>
+  <p class="muted small" style="margin:0 0 10px">Sök på text i filnamnen (jpg/png/tif), till exempel ett felstavat ord. Markera de filer du vill rätta och klicka "Rätta markerade", eller klicka ✎ vid en enskild fil. Du skriver själv det rättade namnet.</p>
   <div class="row">
     <input type="search" id="fnQ" placeholder="Sök i filnamn…" spellcheck="false" autocomplete="off">
     <label><input type="checkbox" id="fnCase"> Skilj på stora/små bokstäver</label>
@@ -305,7 +305,7 @@ dialog::backdrop{background:#0008}
 
 <dialog id="aboutDlg">
   <h2>Om Nummerkollen</h2>
-  <p class="small" style="margin:0 0 10px">Nummerkollen är ett supportprogram till Bildvis. Välj en katalog med bilder (jpg/png) vars filnamn börjar med ett nummer, så visar appen dubbletter och saknade nummer, kontrollerar årtal i filnamnen och hittar bilddubbletter. Du kan byta namn på filer och flytta dem till mappen _Raderade. Inget laddas upp, allt sker i webbläsaren.</p>
+  <p class="small" style="margin:0 0 10px">Nummerkollen är ett supportprogram till Bildvis. Välj en katalog med bilder (jpg/png/tif) vars filnamn börjar med ett nummer, så visar appen dubbletter och saknade nummer, kontrollerar årtal i filnamnen och hittar bilddubbletter. Du kan byta namn på filer och flytta dem till mappen _Raderade. Inget laddas upp, allt sker i webbläsaren.</p>
   <p class="muted small" style="margin:0 0 12px">Version <b id="aboutVer"></b> · © <span id="aboutYr"></span> Per Andersson</p>
   <div class="row"><button class="primary" id="updBtn">Sök uppdatering</button><button id="updGo" hidden>Uppdatera nu</button></div>
   <p class="small" id="updMsg" style="min-height:1.4em;margin:10px 0"></p>
@@ -320,7 +320,7 @@ dialog::backdrop{background:#0008}
 </dialog>
 
 <script>
-const APP_VERSION = "1.33";
+const APP_VERSION = "2.01";
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+APP_VERSION;
 $('yr').textContent=new Date().getFullYear();
@@ -347,13 +347,13 @@ setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'ligh
 $('theme').onclick=()=>{const i=THEMES.findIndex(x=>x[0]===document.documentElement.dataset.theme);setTheme(THEMES[(i+1)%THEMES.length][0])};
 
 /* ---------- Analys ---------- */
-let FILE_RE=/^\s*(\d+)\s*,.*\.(jpe?g|png)$/i,NUM_RE=/^(\s*)(\d+)/,curPrefix='';
+let FILE_RE=/^\s*(\d+)\s*,.*\.(jpe?g|png|tiff?)$/i,NUM_RE=/^(\s*)(\d+)/,curPrefix='';
 function reEsc(t){return t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function updPrefix(save){
   const v=document.querySelector('input[name=pfx]:checked').value;
   $('pfxOther').disabled=v!=='other';
   curPrefix=(v==='other'?$('pfxOther').value:v).replace(/^\s+/,'');
-  FILE_RE=new RegExp('^\\s*'+reEsc(curPrefix)+'(\\d+)\\s*,.*\\.(jpe?g|png)$','i');
+  FILE_RE=new RegExp('^\\s*'+reEsc(curPrefix)+'(\\d+)\\s*,.*\\.(jpe?g|png|tiff?)$','i');
   NUM_RE=new RegExp('^(\\s*'+reEsc(curPrefix)+')(\\d+)','i');
   if(save)try{localStorage.setItem('nk-pfx',JSON.stringify({v,o:$('pfxOther').value}))}catch(e){}
 }
@@ -504,7 +504,7 @@ function maskParen(t){ // text inom parenteser ignoreras (ersätts med blanksteg
   return t;
 }
 function classify(f){
-  const name=f.name,base=maskParen(name.replace(/\.(jpe?g|png)$/i,''));
+  const name=f.name,base=maskParen(name.replace(/\.(jpe?g|png|tiff?)$/i,''));
   const first=base.indexOf(','),last=base.lastIndexOf(',');
   const raw=base.slice(last+1),tail=raw.trim();
   if(/^(xxxx|0000)$/i.test(tail)){
@@ -541,7 +541,7 @@ function analyse(){
   for(const f of lastFiles){
     if(!$('sub').checked&&f.path.includes('/'))continue;
     const m=FILE_RE.exec(f.name);
-    if(!m){if(/\.(jpe?g|png)$/i.test(f.name))skippedList.push(f.path);continue}
+    if(!m){if(/\.(jpe?g|png|tiff?)$/i.test(f.name))skippedList.push(f.path);continue}
     matched++;const n=parseInt(m[1],10);const c=classify(f);yearGroups[c.cat].push({n,path:f.path,html:c.html});
     if(!map.has(n))map.set(n,[]);map.get(n).push(f.path);
   }
@@ -609,15 +609,229 @@ $('cpign').onclick=e=>copy(ignText,e.target);
 $('cpdup').onclick=e=>copy(dupText,e.target);
 $('cpmiss').onclick=e=>copy(missText,e.target);
 
+/* ---------- TIFF (webbläsare avkodar inte TIFF, därför egen avkodare) ---------- */
+const TIF_RE=/\.tiff?$/i;
+const isTiff=n=>TIF_RE.test(n);
+const TIF_TSZ={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8,16:8};
+async function tifInfo(file){ // bildmått ur filhuvudet utan att läsa hela filen (största bilden om flera)
+  const h=new DataView(await file.slice(0,8).arrayBuffer()),bo=h.getUint16(0);
+  const le=bo===0x4949;if(!le&&bo!==0x4D4D)throw new Error('Inte TIFF');
+  if(h.getUint16(2,le)!==42)throw new Error('BigTIFF stöds inte');
+  let off=h.getUint32(4,le),best=null;
+  for(let g=0;g<16&&off>0&&off<file.size;g++){
+    const n=new DataView(await file.slice(off,off+2).arrayBuffer()).getUint16(0,le);
+    const d=new DataView(await file.slice(off,off+2+n*12+4).arrayBuffer());let w=0,hh=0;
+    for(let i=0;i<n;i++){
+      const e=2+i*12,tag=d.getUint16(e,le),ty=d.getUint16(e+2,le);
+      if(tag!==256&&tag!==257)continue;
+      const v=ty===3?d.getUint16(e+8,le):d.getUint32(e+8,le);
+      if(tag===256)w=v;else hh=v;
+    }
+    if(w&&hh&&(!best||w*hh>best.w*best.h))best={w,h:hh};
+    off=d.getUint32(2+n*12,le);
+  }
+  if(!best)throw new Error('Inga bildmått');
+  return best;
+}
+function tifPackBits(src,expected){
+  const out=new Uint8Array(expected);let ip=0,op=0;
+  while(ip<src.length&&op<expected){
+    const n=src[ip++]<<24>>24;
+    if(n>=0){const c=n+1;for(let i=0;i<c&&op<expected;i++)out[op++]=src[ip++]}
+    else if(n!==-128){const c=1-n,v=src[ip++];for(let i=0;i<c&&op<expected;i++)out[op++]=v}
+  }
+  return out;
+}
+function tifLzw(src,expected){
+  let out=new Uint8Array(Math.max(expected||0,1024)),op=0;
+  const prefix=new Int16Array(4096),suffix=new Uint8Array(4096),first=new Uint8Array(4096),len=new Uint16Array(4096);
+  for(let i=0;i<256;i++){suffix[i]=i;first[i]=i;len[i]=1}
+  let bitBuf=0,bitCnt=0,ip=0,codeLen=9,next=258,prev=-1;
+  const emit=code=>{
+    const L=len[code];
+    if(op+L>out.length){const o2=new Uint8Array(Math.max(out.length*2,op+L));o2.set(out);out=o2}
+    let p=code;for(let i=L-1;i>=0;i--){out[op+i]=suffix[p];p=prefix[p]}
+    op+=L;
+  };
+  const add=(pf,sf)=>{
+    if(next>=4096)return;
+    prefix[next]=pf;suffix[next]=sf;first[next]=first[pf];len[next]=len[pf]+1;next++;
+    if(next>=2047)codeLen=12;else if(next>=1023)codeLen=11;else if(next>=511)codeLen=10;
+  };
+  for(;;){
+    while(bitCnt<codeLen){if(ip>=src.length)return out.subarray(0,op);bitBuf=(bitBuf<<8)|src[ip++];bitCnt+=8}
+    const code=(bitBuf>>>(bitCnt-codeLen))&((1<<codeLen)-1);bitCnt-=codeLen;bitBuf&=(1<<bitCnt)-1;
+    if(code===257)break;
+    if(code===256){codeLen=9;next=258;prev=-1;continue}
+    if(prev===-1){if(code>=256)break;emit(code);prev=code;continue}
+    if(code<next){emit(code);add(prev,first[code])}
+    else if(code===next){add(prev,first[prev]);emit(code)}
+    else break;
+    prev=code;
+  }
+  return out.subarray(0,op);
+}
+async function tifInflate(src){
+  if(typeof DecompressionStream==='undefined')throw new Error('Webbläsaren saknar DecompressionStream (Deflate)');
+  const ds=new DecompressionStream('deflate');
+  const buf=await new Response(new Blob([src]).stream().pipeThrough(ds)).arrayBuffer();
+  return new Uint8Array(buf);
+}
+// Avkodar första/största bilden. maxSide: nedskalning med medelvärde (heltalsfaktor) så att långsidan blir minst maxSide.
+// jpegDec(bytes)->Promise<bitmap|canvas> används för JPEG-komprimerade TIFF. mkCanvas(w,h)->canvas.
+async function tifDecode(buf,maxSide,jpegDec,mkCanvas){
+  const u8=new Uint8Array(buf),dv=new DataView(buf),bo=dv.getUint16(0),le=bo===0x4949;
+  if(!le&&bo!==0x4D4D)throw new Error('Inte en TIFF-fil');
+  const mg=dv.getUint16(2,le);if(mg===43)throw new Error('BigTIFF stöds inte');if(mg!==42)throw new Error('Inte en TIFF-fil');
+  const ifds=[];let off=dv.getUint32(4,le);
+  for(let g=0;g<16&&off>0&&off+2<=buf.byteLength;g++){
+    const n=dv.getUint16(off,le),t={};
+    for(let i=0;i<n;i++){
+      const e=off+2+i*12,ty=dv.getUint16(e+2,le),cnt=dv.getUint32(e+4,le),sz=(TIF_TSZ[ty]||1)*cnt;
+      const vo=sz<=4?e+8:dv.getUint32(e+8,le);
+      t[dv.getUint16(e,le)]={ty,cnt,vo};
+    }
+    ifds.push(t);off=dv.getUint32(off+2+n*12,le);
+  }
+  const vals=(t,tag,def)=>{
+    const e=t[tag];if(!e)return def;const r=new Array(e.cnt);
+    for(let i=0;i<e.cnt;i++){
+      if(e.ty===3)r[i]=dv.getUint16(e.vo+i*2,le);
+      else if(e.ty===4)r[i]=dv.getUint32(e.vo+i*4,le);
+      else if(e.ty===8)r[i]=dv.getInt16(e.vo+i*2,le);
+      else r[i]=u8[e.vo+i];
+    }
+    return r;
+  };
+  let T=null,ba=0;
+  for(const t of ifds){const w=vals(t,256,[0])[0],h=vals(t,257,[0])[0];if(w*h>ba&&(t[273]||t[324])){T=t;ba=w*h}}
+  if(!T)throw new Error('Hittade ingen bild i TIFF-filen');
+  const w=vals(T,256)[0],h=vals(T,257)[0];
+  const bpsA=vals(T,258,[1]),bps=bpsA[0],comp=vals(T,259,[1])[0],photo=vals(T,262,[1])[0];
+  const spp=vals(T,277,[1])[0],planar=vals(T,284,[1])[0],pred=vals(T,317,[1])[0],sf=vals(T,339,[1])[0];
+  if(!(w>0&&h>0))throw new Error('Ogiltiga bildmått');
+  const k=Math.max(1,Math.floor(Math.max(w,h)/Math.max(8,maxSide||1800)));
+  const ow=Math.ceil(w/k),oh=Math.ceil(h/k);
+  const tiled=!!T[322];
+  const tw=tiled?vals(T,322)[0]:w,th=tiled?vals(T,323)[0]:Math.min(h,vals(T,278,[h])[0]);
+  const offs=vals(T,tiled?324:273),cnts=vals(T,tiled?325:279,null);
+  const across=Math.ceil(w/tw),down=Math.ceil(h/th);
+  const nChunk=across*down;
+  if(!offs||offs.length<nChunk)throw new Error('Skadad TIFF (saknar delar)');
+  const chunkLen=i=>cnts&&cnts[i]?cnts[i]:(i+1<offs.length?offs[i+1]-offs[i]:buf.byteLength-offs[i]);
+  const cs=comp===7;
+  let jtab=null;
+  if(cs){
+    const e=T[347];if(e){jtab=new Uint8Array(e.cnt);for(let i=0;i<e.cnt;i++)jtab[i]=u8[e.vo+i]}
+  }
+  if(!cs){
+    if(comp!==1&&comp!==5&&comp!==8&&comp!==32946&&comp!==32773)throw new Error('TIFF-komprimering '+comp+' stöds inte');
+    if(planar!==1&&spp>1)throw new Error('TIFF med separata färgplan stöds inte');
+    if(sf!==1)throw new Error('TIFF med flyttal/heltal med tecken stöds inte');
+    if(![1,2,4,8,16].includes(bps))throw new Error(bps+' bitar per kanal stöds inte');
+    if(![0,1,2,3,5].includes(photo))throw new Error('TIFF-färgmodell '+photo+' stöds inte');
+    if(photo===2&&spp<3)throw new Error('Ogiltig RGB-TIFF');
+    if(photo===5&&spp<4)throw new Error('Ogiltig CMYK-TIFF');
+  }
+  const cmap=photo===3?vals(T,320,null):null;
+  const maxv=(1<<Math.min(bps,16))-1;
+  if(photo===3&&!cmap)throw new Error('Palett saknas');
+  const cmN=cmap?cmap.length/3:0;
+  let acc=null,cnt=null,data=null,cv=null,cx=null;
+  if(cs){cv=mkCanvas(ow,oh);cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,ow,oh);cx.imageSmoothingQuality='high'}
+  else if(k>1){acc=new Uint32Array(ow*oh*3);cnt=new Uint16Array(ow*oh)}
+  else data=new Uint8ClampedArray(ow*oh*4);
+  for(let ci=0;ci<nChunk;ci++){
+    const cxI=ci%across,cyI=(ci/across)|0,X0=cxI*tw,Y0=cyI*th;
+    const raw=u8.subarray(offs[ci],offs[ci]+chunkLen(ci));
+    if(cs){
+      let bytes=raw;
+      if(jtab){const b=new Uint8Array(jtab.length-2+raw.length-2);b.set(jtab.subarray(0,jtab.length-2));b.set(raw.subarray(2),jtab.length-2);bytes=b}
+      const bm=await jpegDec(bytes);
+      cx.drawImage(bm,X0/k,Y0/k,bm.width/k,bm.height/k);if(bm.close)bm.close();
+      continue;
+    }
+    const rows=tiled?th:Math.min(th,h-Y0),rb=Math.ceil(tw*spp*bps/8),need=rb*rows;
+    let px;
+    if(comp===1)px=raw;
+    else if(comp===5)px=tifLzw(raw,need);
+    else if(comp===32773)px=tifPackBits(raw,need);
+    else px=await tifInflate(raw);
+    if(px.length<need){const p2=new Uint8Array(need);p2.set(px);px=p2} // trasig/kort chunk: resten svart
+    if(pred===2){
+      if(bps===8){for(let y=0;y<rows;y++){const b=y*rb;for(let i=spp;i<tw*spp;i++)px[b+i]=(px[b+i]+px[b+i-spp])&255}}
+      else if(bps===16){
+        const d2=new DataView(px.buffer,px.byteOffset,px.byteLength);
+        for(let y=0;y<rows;y++){const b=y*rb;for(let i=spp;i<tw*spp;i++)d2.setUint16(b+i*2,(d2.getUint16(b+i*2,le)+d2.getUint16(b+(i-spp)*2,le))&65535,le)}
+      }
+    }
+    const xe=Math.min(tw,w-X0),ye=Math.min(rows,h-Y0);
+    let base=0,x=0;
+    const sv=s=>{ // kanalvärde 0..255 (råvärde för <8 bitar) för kanal s i aktuell pixel
+      if(bps===8)return px[base+x*spp+s];
+      if(bps===16)return px[base+(x*spp+s)*2+(le?1:0)];
+      const bp=(x*spp+s)*bps;return (px[base+(bp>>3)]>>(8-bps-(bp&7)))&maxv;
+    };
+    for(let y=0;y<ye;y++){
+      base=y*rb;const oy=((Y0+y)/k)|0;
+      for(x=0;x<xe;x++){
+        let r,g,b;
+        if(photo===2){r=sv(0);g=sv(1);b=sv(2);if(bps<8){r=r*255/maxv;g=g*255/maxv;b=b*255/maxv}}
+        else if(photo===3){
+          let i=bps===8?px[base+x*spp]:sv(0);if(bps===16)i=(px[base+x*spp*2]<<8|px[base+x*spp*2+1]);if(i>=cmN)i=cmN-1;
+          r=cmap[i]>>8;g=cmap[cmN+i]>>8;b=cmap[2*cmN+i]>>8;
+        }
+        else if(photo===5){
+          const c=sv(0),m=sv(1),yy=sv(2),kk=sv(3);r=(255-c)*(255-kk)/255;g=(255-m)*(255-kk)/255;b=(255-yy)*(255-kk)/255;
+        }
+        else{let v=sv(0);if(bps<8)v=v*255/maxv;if(photo===0)v=255-v;r=g=b=v}
+        const o=oy*ow+(((X0+x)/k)|0);
+        if(k>1){acc[o*3]+=r;acc[o*3+1]+=g;acc[o*3+2]+=b;cnt[o]++}
+        else{data[o*4]=r;data[o*4+1]=g;data[o*4+2]=b;data[o*4+3]=255}
+      }
+    }
+  }
+  if(cs)return {w:ow,h:oh,ow:w,oh:h,canvas:cv};
+  if(k>1){
+    data=new Uint8ClampedArray(ow*oh*4);
+    for(let o=0;o<ow*oh;o++){const c=cnt[o]||1;data[o*4]=acc[o*3]/c;data[o*4+1]=acc[o*3+1]/c;data[o*4+2]=acc[o*3+2]/c;data[o*4+3]=255}
+  }
+  return {w:ow,h:oh,ow:w,oh:h,data};
+}
+async function tifToCanvas(file,maxSide){
+  const buf=await file.arrayBuffer();
+  const res=await tifDecode(buf,maxSide,
+    bytes=>createImageBitmap(new Blob([bytes],{type:'image/jpeg'})),
+    (w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c});
+  if(res.canvas)return {cv:res.canvas,ow:res.ow,oh:res.oh};
+  const cv=document.createElement('canvas');cv.width=res.w;cv.height=res.h;
+  cv.getContext('2d').putImageData(new ImageData(res.data,res.w,res.h),0,0);
+  return {cv,ow:res.ow,oh:res.oh};
+}
+async function loadBmp(file,opts){ // ersätter createImageBitmap(fil, val) och klarar även TIFF
+  if(isTiff(file.name)){
+    const side=opts?Math.max(opts.resizeWidth||0,opts.resizeHeight||0):0;
+    const {cv}=await tifToCanvas(file,side||1800);
+    return opts?await createImageBitmap(cv,opts):await createImageBitmap(cv);
+  }
+  if(opts){try{return await createImageBitmap(file,opts)}catch(e){}}
+  return await createImageBitmap(file);
+}
+async function displayUrl(file){ // adress som <img> kan visa (TIFF omvandlas till en JPEG-förhandsvisning)
+  if(!isTiff(file.name))return URL.createObjectURL(file);
+  const {cv}=await tifToCanvas(file,1800);
+  const blob=await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/jpeg',0.92));
+  return URL.createObjectURL(blob);
+}
+
 /* ---------- Bilddubbletter ---------- */
-let imgAbort=false,imgState=null,thumbQ=Promise.resolve(),simToken=0,refState=null,refAbort=false,refBusy=false;
+let imgAbort=false,imgState=null,simToken=0,refState=null,refAbort=false,refBusy=false;
 const tick=()=>new Promise(r=>setTimeout(r,0));
-const IMG_RE=/\.(jpe?g|png)$/i;
+const IMG_RE=/\.(jpe?g|png|tiff?)$/i;
 function resetImg(){simToken++;imgState=null;refState=null;$('refRes').innerHTML='';$('refProgWrap').hidden=true;$('refName').textContent='';$('imgRes').innerHTML='';$('imgStat').innerHTML='';$('imgProgWrap').hidden=true}
 function prog(txt,v,max){$('imgProgWrap').hidden=false;$('imgProg').max=max||1;$('imgProg').value=v||0;$('imgTxt').textContent=txt}
 function fmtSize(b){return b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' kB'}
 function fmtTime(sec){sec=Math.round(sec);return sec>=60?Math.floor(sec/60)+' min '+(sec%60)+' s':sec+' s'}
-function pc(x){x=x-((x>>>1)&0x55555555);x=(x&0x33333333)+((x>>>2)&0x33333333);return Math.imul((x+(x>>>4))&0x0F0F0F0F,0x01010101)>>>24}
 
 async function sha256(file){
   const buf=await file.arrayBuffer();
@@ -636,9 +850,7 @@ const FP_LEN=241,FP_STRIDE=240,FP_FAIL=(()=>{const f=new Uint8Array(241);f[0]=2;
 const SC_L=0.061,SC_G=0.133,SC_H=0.217; // normeringar: 1,0 motsvarar ungefär den skillnad som en förflyttad bild får
 const tolThr=T=>0.15+0.12*T;
 async function dhash(file){
-  let bmp;
-  try{bmp=await createImageBitmap(file,{resizeWidth:136,resizeHeight:128,resizeQuality:'medium'})}
-  catch(e){bmp=await createImageBitmap(file)}
+  const bmp=await loadBmp(file,{resizeWidth:136,resizeHeight:128,resizeQuality:'medium'});
   const out=dhashFrom(bmp);if(bmp.close)bmp.close();return out;
 }
 function dhashFrom(src){
@@ -693,7 +905,7 @@ const tolTxt=T=>T+' (avstånd ≤ '+tolThr(T).toFixed(1).replace('.',',')+')';
 
 async function runImg(){
   const imgs=lastFiles.filter(f=>IMG_RE.test(f.name)&&($('sub').checked||!f.path.includes('/')));
-  if(!imgs.length){prog('Inga jpg/png-filer hittades.',0,1);return}
+  if(!imgs.length){prog('Inga bildfiler hittades.',0,1);return}
   const cache=(await kvGet('imgcache'))||{ph:{},sha:{}};
   let lastUI=0,aborted=false;
   const ui=async(txt,v,max)=>{if(Date.now()-lastUI>80){lastUI=Date.now();prog(txt,v,max);await tick()}};
@@ -808,6 +1020,7 @@ function lazyThumb(r,p){ // ritar miniatyren först när rutan syns, högst 4 å
 async function imgDims(r){ // mått från filens huvud (snabbt), annars avkodning
   if(r.w)return {w:r.w,h:r.h};
   try{
+    if(isTiff(r.name)){const d=await tifInfo(r.file);r.w=d.w;r.h=d.h;return d}
     const buf=new Uint8Array(await r.file.slice(0,262144).arrayBuffer());let d=null;
     if(buf[0]===0x89&&buf[1]===0x50){d={w:((buf[16]<<24)|(buf[17]<<16)|(buf[18]<<8)|buf[19])>>>0,h:((buf[20]<<24)|(buf[21]<<16)|(buf[22]<<8)|buf[23])>>>0}}
     else if(buf[0]===0xFF&&buf[1]===0xD8){
@@ -824,14 +1037,12 @@ async function imgDims(r){ // mått från filens huvud (snabbt), annars avkodnin
     }
     if(d&&d.w&&d.h){r.w=d.w;r.h=d.h;return d}
   }catch(e){}
-  try{const bm=await createImageBitmap(r.file);r.w=bm.width;r.h=bm.height;if(bm.close)bm.close();return {w:r.w,h:r.h}}catch(e){return null}
+  try{const bm=await loadBmp(r.file);r.w=bm.width;r.h=bm.height;if(bm.close)bm.close();return {w:r.w,h:r.h}}catch(e){return null}
 }
 async function drawThumb(r,p){
   const cv=p.querySelector('canvas'),cx=cv.getContext('2d'),dim=p.querySelector('.dim');
   try{
-    let bmp;
-    try{bmp=await createImageBitmap(r.file,{resizeWidth:380,resizeQuality:'medium'})} // nedskalad avkodning går mycket snabbare
-    catch(e){bmp=await createImageBitmap(r.file)}
+    const bmp=await loadBmp(r.file,{resizeWidth:380,resizeQuality:'medium'}); // nedskalad avkodning går mycket snabbare
     const k=Math.min(190/bmp.width,140/bmp.height),w=bmp.width*k,h=bmp.height*k;
     cx.drawImage(bmp,(190-w)/2,(140-h)/2,w,h);if(bmp.close)bmp.close();
     const dm=await imgDims(r);
@@ -911,15 +1122,25 @@ $('imgRes').onclick=e=>{
 };
 
 /* ---------- Bildvisare för en grupp ---------- */
-let vList=[],vIdx=0,vUrl=null,vActual=false;
+let vList=[],vIdx=0,vUrl=null,vActual=false,vTok=0;
 function openViewer(list,idx){vList=list;vIdx=idx;vActual=false;showV();$('viewer').showModal()}
 function showV(){
-  const r=vList[vIdx],im=$('vImg');
-  if(vUrl)URL.revokeObjectURL(vUrl);
-  vUrl=URL.createObjectURL(r.file);
+  const r=vList[vIdx],im=$('vImg'),tok=++vTok,tf=isTiff(r.name);
+  if(vUrl){URL.revokeObjectURL(vUrl);vUrl=null}
   $('vInfo').textContent=fmtSize(r.size);
-  im.onload=()=>{$('vInfo').textContent=im.naturalWidth+'×'+im.naturalHeight+' px · '+fmtSize(r.size)};
-  im.src=vUrl;
+  if(!tf){
+    vUrl=URL.createObjectURL(r.file);
+    im.onload=()=>{$('vInfo').textContent=im.naturalWidth+'×'+im.naturalHeight+' px · '+fmtSize(r.size)};
+    im.src=vUrl;
+  }else{ // TIFF visas som nedskalad JPEG-förhandsvisning (högst ca 1800 px)
+    im.onload=null;im.removeAttribute('src');$('vInfo').textContent='TIFF · avkodar… · '+fmtSize(r.size);
+    displayUrl(r.file).then(async u=>{
+      if(tok!==vTok||!$('viewer').open){URL.revokeObjectURL(u);return}
+      vUrl=u;im.src=u;
+      const dm=await imgDims(r);if(tok!==vTok)return;
+      $('vInfo').textContent=(dm?dm.w+'×'+dm.h+' px · ':'')+fmtSize(r.size)+(dm&&Math.max(dm.w,dm.h)>1800?' · förhandsvisning nedskalad':'');
+    }).catch(()=>{if(tok===vTok)$('vInfo').textContent='Kunde inte visa TIFF · '+fmtSize(r.size)});
+  }
   $('vTitle').innerHTML=markUp(r.path,r.name,[]);
   $('vPos').textContent=(vIdx+1)+' / '+vList.length;
   applyZoom();
@@ -932,7 +1153,7 @@ $('vNext').onclick=()=>vStep(1);
 $('vZoom').onclick=()=>{vActual=!vActual;applyZoom()};
 $('vImg').onclick=()=>{vActual=!vActual;applyZoom()};
 $('vClose').onclick=()=>$('viewer').close();
-$('viewer').addEventListener('close',()=>{if(vUrl){URL.revokeObjectURL(vUrl);vUrl=null}$('vImg').removeAttribute('src')});
+$('viewer').addEventListener('close',()=>{vTok++;if(vUrl){URL.revokeObjectURL(vUrl);vUrl=null}$('vImg').removeAttribute('src')});
 $('viewer').addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'){e.preventDefault();vStep(1)}
   else if(e.key==='ArrowLeft'){e.preventDefault();vStep(-1)}
@@ -948,9 +1169,9 @@ const renameLog=[];let renPath=null,renQueue=[],renQi=0,renUrl=null,renImgTok=0;
 function renImgClear(){if(renUrl){URL.revokeObjectURL(renUrl);renUrl=null}$('renImg').removeAttribute('src');$('renImg').hidden=true}
 function renImgLoad(handle){
   const tok=++renImgTok;renImgClear();
-  handle.getFile().then(f=>{
-    if(tok!==renImgTok)return;
-    renUrl=URL.createObjectURL(f);
+  handle.getFile().then(f=>displayUrl(f)).then(u=>{
+    if(tok!==renImgTok){URL.revokeObjectURL(u);return}
+    renUrl=u;
     const im=$('renImg');im.onload=()=>{im.hidden=false};im.onerror=()=>{im.hidden=true};im.src=renUrl;
   }).catch(()=>{});
 }
@@ -1162,7 +1383,7 @@ function startDelete(path){
   if(!e||!e.handle||!dirHandle){alert('Det här kräver Chrome/Edge och att katalogen valts med "Välj katalog…".');return}
   delPath=path;$('delName').textContent=path;$('delErr').textContent='';
   $('delImg').removeAttribute('src');
-  e.handle.getFile().then(f=>{if(delUrl)URL.revokeObjectURL(delUrl);delUrl=URL.createObjectURL(f);$('delImg').src=delUrl}).catch(()=>{});
+  e.handle.getFile().then(f=>displayUrl(f)).then(u=>{if(!$('delDlg').open){URL.revokeObjectURL(u);return}if(delUrl)URL.revokeObjectURL(delUrl);delUrl=u;$('delImg').src=u}).catch(()=>{});
   $('delDlg').showModal();$('delCancel').focus();
 }
 $('delCancel').onclick=()=>$('delDlg').close();
@@ -1189,7 +1410,7 @@ $('phSel').onchange=()=>{try{localStorage.setItem('nk-ph',$('phSel').value)}catc
 $('bulkBtn').onclick=()=>{
   const list=yearGroups.none;if(!list.length)return;
   const tok=$('phSel').value,nm=list[0].path.split('/').pop();
-  $('bulkTxt').textContent='Lägg till ", '+tok+'" sist i namnet (före .jpg/.png) på '+list.length+' filer som saknar årtal. Det kan ta en stund. Hela omgången går att ångra med ett klick.';
+  $('bulkTxt').textContent='Lägg till ", '+tok+'" sist i namnet (före filändelsen) på '+list.length+' filer som saknar årtal. Det kan ta en stund. Hela omgången går att ångra med ett klick.';
   $('bulkEx').textContent='Exempel: '+nm+'  →  '+bulkName(nm,tok);
   $('bulkProg').hidden=true;$('bulkStat').textContent='';$('bulkOk').disabled=false;
   $('bulkDlg').showModal();$('bulkCancel').focus();
@@ -1346,7 +1567,6 @@ function ftMatchModel(A,B,wB,hB){
   return {inl:best,cr,ci,tx,ty};
 }
 
-function ftMatch(A,B,wB,hB){return ftMatchModel(A,B,wB,hB).inl}
 // ---- samma bild eller samma motiv? Jämför bildpunkterna efter inpassning (modellen från ftMatchModel) ----
 const SAME_T=0.85; // likhet (0-1) från vilken två bilder räknas som samma bild
 function ftBlur1(g,w,h){
@@ -1400,13 +1620,6 @@ function ftBuildCanvases(bmp){
   }
   return {cvs,w:w0,h:h0};
 }
-async function ftFromFile(file){
-  let bmp;
-  try{bmp=await createImageBitmap(file,{resizeWidth:FT_SIDE,resizeQuality:'medium'})}
-  catch(e){bmp=await createImageBitmap(file)}
-  const b=ftBuildCanvases(bmp);if(bmp.close)bmp.close();
-  const f=ftExtract(b.cvs);f.w=b.w;f.h=b.h;return f;
-}
 async function featPutMany(entries){
   try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction('feat','readwrite'),st=t.objectStore('feat');entries.forEach(([k,v])=>st.put(v,k));t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}
 }
@@ -1415,9 +1628,7 @@ async function featAll(){
 }
 const minInl=T=>Math.round(26-1.15*T);
 async function grayFromFile(file){ // samma ruta som bilddragen (FT_SIDE), för inpassad jämförelse
-  let bmp;
-  try{bmp=await createImageBitmap(file,{resizeWidth:FT_SIDE,resizeQuality:'medium'})}
-  catch(e){bmp=await createImageBitmap(file)}
+  const bmp=await loadBmp(file,{resizeWidth:FT_SIDE,resizeQuality:'medium'});
   const k=Math.min(1,FT_SIDE/Math.max(bmp.width,bmp.height));
   const w=Math.max(8,Math.round(bmp.width*k)),h=Math.max(8,Math.round(bmp.height*k));
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
@@ -1447,9 +1658,7 @@ async function classifyIdx(st,i,j){ // samma bild eller samma motiv för ett par
 }
 const refGate=T=>0.15*Math.pow(1.7,T); // högsta tillåtna skillnad i helhetslayout (utsnitt/beskärning) vid tolerans T
 async function analyseFile(file,needFp,needFt){ // en enda avkodning ger både fingeravtryck och detaljer
-  let bmp;
-  try{bmp=await createImageBitmap(file,{resizeWidth:FT_SIDE,resizeQuality:'medium'})}
-  catch(e){bmp=await createImageBitmap(file)}
+  const bmp=await loadBmp(file,{resizeWidth:FT_SIDE,resizeQuality:'medium'});
   const b=ftBuildCanvases(bmp);if(bmp.close)bmp.close();
   const out={};
   if(needFp)out.fp=dhashFrom(b.cvs[0]);
@@ -1602,7 +1811,7 @@ $('refPick').onclick=async()=>{
   if(!lastFiles){alert('Välj en katalog först.');return}
   if(window.showOpenFilePicker){
     try{
-      const opts={multiple:false,types:[{description:'Bilder',accept:{'image/*':['.jpg','.jpeg','.png']}}]};
+      const opts={multiple:false,types:[{description:'Bilder',accept:{'image/*':['.jpg','.jpeg','.png','.tif','.tiff']}}]};
       let h;
       try{[h]=await showOpenFilePicker(dirHandle?Object.assign({startIn:dirHandle},opts):opts)}
       catch(e){if(e.name==='AbortError')return;[h]=await showOpenFilePicker(opts)}
