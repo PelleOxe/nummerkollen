@@ -279,6 +279,13 @@ dialog::backdrop{background:#0008}
   <div class="row"><button id="bulkCancel">Avbryt</button><button class="danger" id="bulkOk">Byt namn på alla</button></div>
 </dialog>
 
+<dialog id="trashDlg">
+  <h2>Bilden ligger i _Raderade</h2>
+  <p class="small" id="trashName" style="word-break:break-all;margin:0 0 8px"></p>
+  <p class="muted small" style="margin:0">Den valda filen ligger i mappen <b>_Raderade</b>, som appen hoppar över vid inläsning. Det händer ofta när sökfältet i filväljaren söker i undermappar. Sökningen går att göra ändå, men filen kan inte döpas om eller flyttas härifrån.</p>
+  <div class="row" style="margin-top:12px"><button id="trashCancel">Avbryt</button><button id="trashUse">Använd ändå</button></div>
+</dialog>
+
 <dialog id="delDlg">
   <h2>Flytta till _Raderade?</h2>
   <p class="small" id="delName" style="word-break:break-all;margin:0"></p>
@@ -320,7 +327,7 @@ dialog::backdrop{background:#0008}
 </dialog>
 
 <script>
-const APP_VERSION = "2.02";
+const APP_VERSION = "2.03";
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+APP_VERSION;
 $('yr').textContent=new Date().getFullYear();
@@ -1734,7 +1741,7 @@ async function refHashAll(){
   await kvSet('imgcache',cache);
   return {recs,LAY,ok};
 }
-async function runRefFast(file){
+async function runRefFast(file,where){
   if(!lastFiles){alert('Välj en katalog först.');return}
   if($('imgGo').disabled){alert('Vänta tills bildsökningen är klar.');return}
   refBusy=true;refAbort=false;refState=null;let refPath=null;
@@ -1758,7 +1765,7 @@ async function runRefFast(file){
       if(refAbort)throw {aborted:true};
     }
     await kvSet('imgcache',cache);
-    refState={mode:'fast',file,refPath,recs:H.recs,ok:H.ok,ldist,ident,self,refOk};
+    refState={mode:'fast',where,file,refPath,recs:H.recs,ok:H.ok,ldist,ident,self,refOk};
     renderRef();refShow('Klart.',1,1);
   }catch(err){
     if(err&&err.aborted)refShow('Avbrutet.',0,1);
@@ -1795,7 +1802,7 @@ function renderRef(){
       badge=st.ident[i]?'<span class="badge">identisk</span>':(st.mode==='detail'?'<span class="badge" title="Antal detaljer som sitter på samma plats efter skala och förskjutning. Siffran efteråt är hur lika bildpunkterna är efter inpassning (1 = helt lika); från '+SAME_T.toString().replace('.',',')+' räknas det som samma bild.">'+st.inl[i]+' detaljer · '+(st.cls[i]>=SAME_T?'samma bild':'samma motiv')+(st.cls[i]>=0?' '+st.cls[i].toFixed(2).replace('.',','):'')+'</span>':'<span class="badge" title="Avstånd mellan bilderna (0 = lika). Toleransen anger högsta tillåtna avstånd.">avstånd '+st.ldist[i].toFixed(2).replace('.',',')+'</span>');
     }
     p.innerHTML='<canvas width="190" height="140"></canvas><div class="meta">'+nm+badge+'</div><div class="dim meta">'+fmtSize(r.size)+'</div>'
-      +(k===0?(st.refPath?'<div class="refact"><button class="edit" data-act="ren" data-path="'+escA(st.refPath)+'">✎ Byt namn</button><button class="edit" data-act="del" data-path="'+escA(st.refPath)+'">Flytta till _Raderade</button></div>':'<div class="dim meta">Ligger utanför vald katalog, kan inte döpas om eller flyttas härifrån.</div>'):'');
+      +(k===0?(st.refPath?'<div class="refact"><button class="edit" data-act="ren" data-path="'+escA(st.refPath)+'">✎ Byt namn</button><button class="edit" data-act="del" data-path="'+escA(st.refPath)+'">Flytta till _Raderade</button></div>':'<div class="dim meta">'+(st.where==='trash'?'Ligger i _Raderade (en mapp som appen hoppar över), kan inte döpas om eller flyttas härifrån.':'Ligger utanför vald katalog, kan inte döpas om eller flyttas härifrån.')+'</div>'):'');
     const cv=p.querySelector('canvas');cv.title='Dubbelklicka för att visa större';
     cv.ondblclick=()=>openViewer(list,k);
     pics.appendChild(p);lazyThumb(r,p);
@@ -1818,17 +1825,31 @@ $('refPick').onclick=async()=>{
       let h;
       try{[h]=await showOpenFilePicker(dirHandle?Object.assign({startIn:dirHandle},opts):opts)}
       catch(e){if(e.name==='AbortError')return;[h]=await showOpenFilePicker(opts)}
-      runRef(await h.getFile());
+      const file=await h.getFile();let where=null;
+      if(dirHandle){ // ligger filen i _Raderade? (filväljarens sökfält söker även i undermappar)
+        try{const p=await dirHandle.resolve(h);if(p&&inTrash(p.slice(0,-1).join('/'))){where='trash';if(!(await askTrash(p.join('/'))))return}}catch(e){}
+      }
+      runRef(file,where);
     }catch(e){if(e.name!=='AbortError')alert('Kunde inte öppna filen: '+e.message)}
   }else $('refFile').click();
 };
+function askTrash(path){
+  return new Promise(res=>{
+    const d=$('trashDlg');let ok=false;
+    $('trashName').textContent=path;
+    $('trashUse').onclick=()=>{ok=true;d.close()};
+    $('trashCancel').onclick=()=>d.close();
+    d.addEventListener('close',()=>res(ok),{once:true});
+    d.showModal();$('trashCancel').focus();
+  });
+}
 $('refFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)runRef(f)};
 $('refStop').onclick=()=>{refAbort=true};
 function updTol1Label(){const T=+$('tol1').value;$('tol1V').textContent=$('refModeDetail').checked?T+' (minst '+minInl(T)+' gemensamma detaljer)':tolTxt(T)}
 $('tol1').oninput=updTol1Label;
-['refModeDetail','refModeFast'].forEach(id=>$(id).onchange=()=>{updTol1Label();if(refState&&refState.file&&!refBusy)runRef(refState.file)});
+['refModeDetail','refModeFast'].forEach(id=>$(id).onchange=()=>{updTol1Label();if(refState&&refState.file&&!refBusy)runRef(refState.file,refState.where)});
 updTol1Label();
-function runRef(file){return $('refModeDetail').checked?runRefDetail(file):runRefFast(file)}
+function runRef(file,where){return $('refModeDetail').checked?runRefDetail(file,where):runRefFast(file,where)}
 async function refBuildRecs(){
   if(imgState&&imgState.recs.length)return imgState.recs;
   const imgs=lastFiles.filter(f=>IMG_RE.test(f.name)&&($('sub').checked||!f.path.includes('/')));
@@ -1841,7 +1862,7 @@ async function refBuildRecs(){
   }
   return recs;
 }
-async function runRefDetail(file){
+async function runRefDetail(file,where){
   if(!lastFiles){alert('Välj en katalog först.');return}
   if($('imgGo').disabled){alert('Vänta tills bildsökningen är klar.');return}
   refBusy=true;refAbort=false;refState=null;let refPath=null;
@@ -1880,7 +1901,7 @@ async function runRefDetail(file){
         if(refAbort)throw {aborted:true};
       }
     }
-    refState={mode:'detail',file,refPath,recs,inl,gd,cls,ident,self};
+    refState={mode:'detail',where,file,refPath,recs,inl,gd,cls,ident,self};
     renderRef();refShow('Klart.',1,1);
   }catch(err){
     if(err&&err.aborted)refShow('Avbrutet. Det som hunnit läsas är sparat till nästa gång.',0,1);
