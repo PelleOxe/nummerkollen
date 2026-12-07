@@ -320,7 +320,7 @@ dialog::backdrop{background:#0008}
 </dialog>
 
 <script>
-const APP_VERSION = "2.01";
+const APP_VERSION = "2.02";
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+APP_VERSION;
 $('yr').textContent=new Date().getFullYear();
@@ -402,10 +402,11 @@ async function busy(fn){
     $('pick').disabled=$('refresh').disabled=false;
   }
 }
+const TRASH_RE=/(^|\/)_raderade(\/|$)/i,inTrash=p=>TRASH_RE.test(p); // mappen _Raderade ska aldrig läsas in (skiftlägesokänsligt)
 async function walk(dir,rec,out,prefix){
   for await(const [name,h] of dir.entries()){
     if(h.kind==='file'){out.push({name,path:prefix+name,handle:h});if(++scanCount%250===0)$('busyTxt').textContent='Läser katalogen… '+scanCount+' filer'}
-    else if(rec&&name!=='_Raderade')await walk(h,rec,out,prefix+name+'/');
+    else if(rec&&!inTrash(name))await walk(h,rec,out,prefix+name+'/');
   }
 }
 
@@ -417,7 +418,7 @@ async function kvGet(k){try{const db=await idb();return await new Promise((res,r
 async function scanHandle(){
   await busy(async()=>{
     const files=[];scanCount=0;await walk(dirHandle,$('sub').checked,files,'');
-    lastFiles=files;lastName=dirHandle.name;analyse();
+    lastFiles=files.filter(f=>!inTrash(f.path));lastName=dirHandle.name;analyse();
   });
 }
 async function hasPerm(ask){
@@ -450,7 +451,7 @@ $('fallback').onchange=e=>{
   $('refresh').hidden=false;
   busy(async()=>{
     lastName=all[0].webkitRelativePath.split('/')[0];
-    lastFiles=all.filter(f=>!f.webkitRelativePath.split('/').slice(1,-1).includes('_Raderade')).map(f=>({name:f.name,path:f.webkitRelativePath.split('/').slice(1).join('/'),file:f}));
+    lastFiles=all.filter(f=>!inTrash(f.webkitRelativePath.split('/').slice(1,-1).join('/'))).map(f=>({name:f.name,path:f.webkitRelativePath.split('/').slice(1).join('/'),file:f}));
     resetImg();
     analyse();
   });
@@ -1347,6 +1348,7 @@ async function doDelete(path){
       imgState.exact=prune(imgState.exact);imgState.sim=prune(imgState.sim);
     }
   }
+  if(refState&&refState.recs){const rj=refState.recs.findIndex(r=>r.path===path);if(rj>=0){refState.recs[rj].deleted=true;if(refState.self)refState.self[rj]=1}} // annars ritas filen tillbaka när listan ritas om (tolerans, läge)
   if(refState&&refState.refPath===path){
     refState=null;$('refName').textContent='';
     $('refRes').innerHTML='<span class="muted small">Den valda bilden flyttades till _Raderade.</span>';
@@ -1376,6 +1378,7 @@ async function undoDelete(rec){
   const h=await moveInto(th,trash,rec.trashName,parent,name);
   lastFiles.push({name,path:rec.path,handle:h});
   if(imgState){resetImg();prog('Bildresultaten nollställdes när en fil återställdes. Kör sökningen igen (går snabbt tack vare cache).',0,1)}
+  if(refState){refState=null;$('refRes').innerHTML='<span class="muted small">Resultatet för vald bild nollställdes när en fil återställdes. Kör sökningen igen.</span>'}
   keepScroll(analyse);
 }
 function startDelete(path){
@@ -1766,7 +1769,7 @@ function renderRef(){
   const st=refState;if(!st)return;
   const T=+$('tol1').value,el=$('refRes'),idx=[];
   for(let i=0;i<st.recs.length;i++){
-    if(st.self[i])continue;
+    if(st.self[i]||st.recs[i].deleted)continue;
     if(st.mode==='detail'){
       const md=clsMode();
       if(st.ident[i]){if(md==='dup')idx.push(i)}
