@@ -73,6 +73,9 @@ button.num.done{background:var(--okbg);color:var(--ok)}
 .pic{width:190px;font-size:.8rem;word-break:break-all}
 .pic canvas{display:block;width:190px;height:140px;background:var(--bg);border-radius:6px;border:1px solid var(--line)}
 .pic .meta{margin-top:4px}
+.ndsel{display:block;margin-top:4px;color:var(--muted);font-size:.78rem;cursor:pointer}
+.grpact{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.grpact button{margin:0;font-size:.8rem}
 .refact{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .refact button.edit{margin:0;font-size:.78rem}
 .pic .dim{color:var(--muted)}
@@ -236,6 +239,7 @@ dialog::backdrop{background:#0008}
     <button id="imgStop" hidden>Avbryt</button>
     <label>Tolerans <input type="range" id="tol" min="0" max="14" value="7"> <b id="tolV">7</b></label>
     <label title="Av: alla bilder i en grupp liknar gruppens första bild. På: bilder som liknar varandra steg för steg läggs i samma grupp."><input type="checkbox" id="chain"> Tillåt kedjor</label>
+    <label title="Av: bilder du markerat som inte dubbletter döljs. På: de visas igen, med märkning, så att du kan ta bort markeringen."><input type="checkbox" id="showNd"> Visa markerade som inte dubbletter</label> <span class="muted small" id="ndCount"></span>
     <span class="muted small">Lägre = strängare (nästan identiska bilder), högre = lösare (samma motiv från annan vinkel)</span>
   </div>
   <div id="imgProgWrap" hidden style="margin-top:10px"><progress id="imgProg" max="1" value="0"></progress><div class="muted small" id="imgTxt"></div></div>
@@ -330,7 +334,7 @@ dialog::backdrop{background:#0008}
 </dialog>
 
 <script>
-const APP_VERSION = "2.05";
+const APP_VERSION = "2.06";
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+APP_VERSION;
 $('yr').textContent=new Date().getFullYear();
@@ -428,7 +432,7 @@ async function kvGet(k){try{const db=await idb();return await new Promise((res,r
 async function scanHandle(){
   await busy(async()=>{
     const files=[];scanCount=0;await walk(dirHandle,$('sub').checked,files,'');
-    lastFiles=files.filter(f=>!inTrash(f.path));lastName=dirHandle.name;analyse();
+    lastFiles=files.filter(f=>!inTrash(f.path));lastName=dirHandle.name;analyse();ndLoad().catch(()=>{});
   });
 }
 async function hasPerm(ask){
@@ -838,6 +842,80 @@ async function displayUrl(file){ // adress som <img> kan visa (TIFF omvandlas ti
   return URL.createObjectURL(blob);
 }
 
+/* ---------- Inte dubbletter (sparas i Inte_dubbletter.json i katalogens rot) ---------- */
+const ND_FILE='Inte_dubbletter.json';
+const ND={map:new Map(),sizes:new Set(),loaded:false,err:''};
+const ndKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+const ndOn=()=>!!dirHandle;
+function ndCountTxt(){const el=$('ndCount');if(el)el.textContent=ND.map.size?'('+ND.map.size+' markerade par)':''}
+function ndRebuild(){ND.sizes=new Set();for(const e of ND.map.values()){ND.sizes.add(e.a.storlek);ND.sizes.add(e.b.storlek)}ndCountTxt()}
+async function ndLoad(){
+  ND.map=new Map();ND.err='';
+  if(dirHandle){
+    try{
+      const fh=await dirHandle.getFileHandle(ND_FILE);
+      const j=JSON.parse(await (await fh.getFile()).text());
+      for(const e of (j.par||[]))if(e&&e.a&&e.b&&e.a.sha&&e.b.sha)ND.map.set(ndKey(e.a.sha,e.b.sha),e);
+    }catch(e){if(e.name!=='NotFoundError')ND.err='Kunde inte läsa '+ND_FILE+': '+e.message}
+  }
+  ND.loaded=true;ndRebuild();
+}
+async function ndSave(){
+  await ensureWrite();
+  const fh=await dirHandle.getFileHandle(ND_FILE,{create:true});
+  const w=await fh.createWritable();
+  await w.write(JSON.stringify({program:'Nummerkollen',version:1,info:'Par av bilder som markerats som INTE dubbletter. Bilderna identifieras med SHA-256 av filinnehållet, så markeringen följer med om filen döps om.',par:[...ND.map.values()]},null,1));
+  await w.close();ndRebuild();
+}
+async function ndShaOf(r){ // SHA-256 för en post (använder cachen när filnyckel finns)
+  if(r.sha)return r.sha;
+  if(!r.key){r.sha=await sha256(r.file);return r.sha}
+  const cache=(await kvGet('imgcache'))||{ph:{},sha:{}};
+  let v=cache.sha[r.key];
+  if(!v){v=await sha256(r.file);cache.sha[r.key]=v;await kvSet('imgcache',cache)}
+  return r.sha=v;
+}
+async function ndPrime(recs){ // beräkna SHA bara för filer vars storlek förekommer i markeringarna
+  if(!ND.sizes.size)return;
+  let cache=null,ch=false;
+  for(const r of recs){
+    if(r.sha||!r.file||!ND.sizes.has(r.size))continue;
+    if(!cache)cache=(await kvGet('imgcache'))||{ph:{},sha:{}};
+    let v=cache.sha[r.key];
+    if(!v){try{v=await sha256(r.file)}catch(e){continue}cache.sha[r.key]=v;ch=true}
+    r.sha=v;
+  }
+  if(ch)await kvSet('imgcache',cache);
+}
+function ndIsMarked(a,b){return !!(a.sha&&b.sha&&a.sha!==b.sha&&ND.map.has(ndKey(a.sha,b.sha)))}
+async function ndMark(pairs){
+  if(!ND.loaded)await ndLoad();
+  if(ND.err){alert(ND.err+'\nÅtgärda eller flytta filen innan du markerar.');return 0}
+  const today=new Date().toISOString().slice(0,10),added=[];
+  try{
+    for(const [a,b] of pairs){
+      const sa=await ndShaOf(a),sb=await ndShaOf(b);if(!sa||!sb||sa===sb)continue;
+      const k=ndKey(sa,sb);if(ND.map.has(k))continue;
+      ND.map.set(k,{a:{sha:sa,storlek:a.size,namn:a.name},b:{sha:sb,storlek:b.size,namn:b.name},datum:today});added.push(k);
+    }
+    if(added.length)await ndSave();
+  }catch(e){added.forEach(k=>ND.map.delete(k));ndRebuild();alert('Kunde inte spara '+ND_FILE+': '+e.message);return 0}
+  return added.length;
+}
+async function ndUnmark(pairs){
+  if(!ND.loaded)await ndLoad();
+  if(ND.err){alert(ND.err);return 0}
+  const removed=[];
+  try{
+    for(const [a,b] of pairs){
+      const sa=await ndShaOf(a),sb=await ndShaOf(b);if(!sa||!sb)continue;
+      const k=ndKey(sa,sb),e=ND.map.get(k);if(e){ND.map.delete(k);removed.push([k,e])}
+    }
+    if(removed.length)await ndSave();
+  }catch(e){removed.forEach(([k,v])=>ND.map.set(k,v));ndRebuild();alert('Kunde inte spara '+ND_FILE+': '+e.message);return 0}
+  return removed.length;
+}
+
 /* ---------- Bilddubbletter ---------- */
 let imgAbort=false,imgState=null,simToken=0,refState=null,refAbort=false,refBusy=false;
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -920,6 +998,7 @@ const tolTxt=T=>T+' (avstånd ≤ '+tolThr(T).toFixed(1).replace('.',',')+')';
 async function runImg(){
   const imgs=lastFiles.filter(f=>IMG_RE.test(f.name)&&($('sub').checked||!f.path.includes('/')));
   if(!imgs.length){prog('Inga bildfiler hittades.',0,1);return}
+  await ndLoad();
   const cache=(await kvGet('imgcache'))||{ph:{},sha:{}};
   let lastUI=0,aborted=false;
   const ui=async(txt,v,max)=>{if(Date.now()-lastUI>80){lastUI=Date.now();prog(txt,v,max);await tick()}};
@@ -968,9 +1047,8 @@ async function runImg(){
   prog(aborted?'Avbrutet – delvis resultat.':'Klart.',1,1);
 }
 
-async function groupSimilar(){
-  const st=imgState;if(!st)return;
-  const token=++simToken,{recs,LAY,ok}=st,n=recs.length,T=+$('tol').value,chain=$('chain').checked,lim=tolThr(T);
+function mkNear(st){ // avgör om två bilder (index) hör ihop; döljer par som markerats som inte dubbletter
+  const {recs,LAY}=st,n=recs.length,T=+$('tol').value,lim=tolThr(T);
   const FTS=st.FTS,minV=Math.max(10,minInl(T));if(!st.pc)st.pc=new Map();
   // två bilder är lika om helhetslayouten stämmer OCH detaljerna bekräftar det (sorterar bort olika motiv med liknande uppbyggnad)
   const gate=(i,j)=>{
@@ -981,14 +1059,22 @@ async function groupSimilar(){
     if(v===undefined){v=ftMatchModel(a,b,b.w,b.h);st.pc.set(key,v)}
     return v.inl>=minV;
   };
-  const mode=clsMode();
+  const mode=clsMode(),hideNd=mode==='dup'&&!$('showNd').checked&&ND.map.size>0; // markeringarna gäller bara i läget Dubbletter
   // dubbletter = samma bild; samma motiv = olika bilder av samma sak (avgörs av en jämförelse av bildpunkterna efter inpassning)
-  const near=async(i,j)=>{
+  return async(i,j)=>{
+    if(hideNd&&ndIsMarked(recs[i],recs[j]))return false;
     if(!gate(i,j))return false;
     if(!FTS)return true;
     const c=await classifyIdx(st,i,j),same=c?c.s>=SAME_T:null;
     return mode==='dup'?same!==false:same===false;
   };
+}
+async function groupSimilar(){
+  const st=imgState;if(!st)return;
+  const token=++simToken,{recs,LAY,ok}=st,n=recs.length,chain=$('chain').checked;
+  if(!ND.loaded)await ndLoad();
+  await ndPrime(recs);
+  const near=mkNear(st);
   let groups=[];
   if(chain){ // kedjor: A~B och B~C ger gruppen A,B,C
     const par=new Int32Array(n);for(let i=0;i<n;i++)par[i]=i;
@@ -1013,8 +1099,26 @@ async function groupSimilar(){
   }
   st.sim=groups.filter(g=>g.length>1)
     .filter(g=>!g.every(i=>recs[i].sha&&recs[i].sha===recs[g[0]].sha)); // rena identiska grupper visas redan ovan
+  st.keepSim={n:0};
   prog('Klart.',1,1);
   renderImg();
+}
+
+async function ndRegroup(orig){ // dela om en enskild grupp efter markering (utan att jämföra hela katalogen igen)
+  const st=imgState;if(!st)return;
+  const near=mkNear(st),chain=$('chain').checked,m=orig.slice().sort((a,b)=>a-b),out=[];
+  if(chain){
+    const par=new Map(m.map(i=>[i,i]));
+    const find=x=>{while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x)}return x};
+    for(let a=0;a<m.length;a++)for(let b=a+1;b<m.length;b++)if(await near(m[a],m[b])){const ra=find(m[a]),rb=find(m[b]);if(ra!==rb)par.set(ra,rb)}
+    const mm=new Map();for(const i of m){const r=find(i);let g=mm.get(r);if(!g)mm.set(r,g=[]);g.push(i)}
+    out.push(...mm.values());
+  }else{
+    const taken=new Set();
+    for(const i of m){if(taken.has(i))continue;const g=[i];taken.add(i);for(const j of m)if(j>i&&!taken.has(j)&&await near(i,j)){g.push(j);taken.add(j)}out.push(g)}
+  }
+  const rs=st.recs,fresh=out.filter(g=>g.length>1).filter(g=>!g.every(i=>rs[i].sha&&rs[i].sha===rs[g[0]].sha));
+  const k=st.sim.indexOf(orig);if(k>=0)st.sim.splice(k,1,...fresh);
 }
 
 const thumbJobs=[];let thumbActive=0;
@@ -1064,20 +1168,26 @@ async function drawThumb(r,p){
   }catch(e){dim.textContent='Kunde inte visas · '+fmtSize(r.size)}
 }
 
-function renderGroups(el,groups,recs){
+function renderGroups(el,groups,recs,opts){
+  opts=opts||{};
+  const nd=!!opts.nd&&ndOn()&&clsMode()==='dup',showNd=$('showNd').checked,keep=opts.keep;
   el.innerHTML='';
   if(!groups.length){el.innerHTML='<span class="chip ok">Inga grupper</span>';return}
-  const sorted=groups.map(g=>g.slice().sort((a,b)=>recs[a].path.localeCompare(recs[b].path,'sv',{numeric:true})))
+  const origOf=new Map();
+  const sorted=groups.map(g=>{const s=g.slice().sort((a,b)=>recs[a].path.localeCompare(recs[b].path,'sv',{numeric:true}));origOf.set(s,g);return s})
     .sort((a,b)=>recs[a[0]].path.localeCompare(recs[b[0]].path,'sv',{numeric:true}));
   let shown=0;const PAGE=20,PICS=24;
   const more=document.createElement('button');more.style.marginTop='10px';
-  function addPics(g,pics,from,btn){
+  function addPics(g,pics,from,btn,ctx){
     const end=Math.min(from+PICS,g.length),batch=[];
     for(let k=from;k<end;k++){
       const r=recs[g[k]],p=document.createElement('div');p.className='pic';
-      p.innerHTML='<canvas width="190" height="140"></canvas><div class="meta">'+markUp(r.path,r.name,[])+'</div><div class="dim meta">'+fmtSize(r.size)+'</div>';
+      const mk=nd&&showNd&&g.some((x,kk)=>kk!==k&&ndIsMarked(r,recs[x]));
+      p.innerHTML='<canvas width="190" height="140"></canvas><div class="meta">'+markUp(r.path,r.name,[])+(mk?'<span class="badge" title="Markerad som inte dubblett av någon annan bild i gruppen">≠ markerad</span>':'')+'</div><div class="dim meta">'+fmtSize(r.size)+'</div>'
+        +(nd?'<label class="ndsel"><input type="checkbox"> välj</label>':'');
       const cv=p.querySelector('canvas');cv.title='Dubbelklicka för att visa större';
       const idx=k;cv.ondblclick=()=>openViewer(g.map(x=>recs[x]),idx);
+      if(nd){const cb=p.querySelector('.ndsel input');cb.checked=ctx.sel.has(k);cb.onchange=()=>{if(cb.checked)ctx.sel.add(k);else ctx.sel.delete(k);ctx.upd()}}
       pics.insertBefore(p,btn);batch.push([r,p]);lazyThumb(r,p);
     }
     if(g.length<=PICS*3){ // märk den största bilden (bara i små grupper)
@@ -1089,20 +1199,54 @@ function renderGroups(el,groups,recs){
     }
     return end;
   }
+  function addActions(div,g){ // knappar för "inte dubbletter"
+    const act=document.createElement('div');act.className='grpact';
+    const ctx={sel:new Set(),upd:()=>{bSel.hidden=!(ctx.sel.size>0&&ctx.sel.size<g.length)}};
+    const mkBtn=(txt,title)=>{const b=document.createElement('button');b.className='edit';b.textContent=txt;b.title=title;act.appendChild(b);return b};
+    const pairsAll=()=>{const o=[];for(let a=0;a<g.length;a++)for(let b=a+1;b<g.length;b++)o.push([a,b]);return o};
+    const run=async(fn)=>{
+      act.querySelectorAll('button').forEach(b=>b.disabled=true);
+      try{
+        const n=await fn();
+        if(n>0)prog('Markerade '+n+' par som inte dubbletter.',1,1);else if(n<0)prog('Tog bort markeringen för '+(-n)+' par.',1,1);
+        if(!$('showNd').checked)await ndRegroup(origOf.get(g));
+        keepScroll(renderImg);
+      }catch(e){alert('Fel: '+e.message);act.querySelectorAll('button').forEach(b=>b.disabled=false)}
+    };
+    const bAll=mkBtn('≠ Ingen är dubblett av de andra','Markerar alla par i gruppen som inte dubbletter (för grupper med högst 12 bilder)');
+    if(g.length>12)bAll.hidden=true;
+    bAll.onclick=()=>run(()=>ndMark(pairsAll().map(([a,b])=>[recs[g[a]],recs[g[b]]])));
+    const bSel=mkBtn('≠ Valda är inte dubbletter av övriga','Markerar varje vald bild som inte dubblett av var och en av de ovalda');bSel.hidden=true;
+    bSel.onclick=()=>{
+      const o=[];for(const a of ctx.sel)for(let b=0;b<g.length;b++)if(!ctx.sel.has(b))o.push([recs[g[a]],recs[g[b]]]);
+      if(o.length>500){alert('För många par ('+o.length+'). Välj färre bilder åt gången.');return}
+      run(()=>ndMark(o));
+    };
+    if(showNd){
+      const marked=pairsAll().filter(([a,b])=>ndIsMarked(recs[g[a]],recs[g[b]]));
+      if(marked.length){
+        const bUn=mkBtn('Ta bort markeringar i gruppen ('+marked.length+')','Gör att bilderna åter räknas som möjliga dubbletter');
+        bUn.onclick=()=>run(async()=>-(await ndUnmark(marked.map(([a,b])=>[recs[g[a]],recs[g[b]]]))));
+      }
+    }
+    div.appendChild(act);return ctx;
+  }
   function add(){
-    const end=Math.min(shown+PAGE,sorted.length);
+    const end=Math.min(Math.max(shown+PAGE,keep?keep.n:0),sorted.length);
     for(;shown<end;shown++){
       const g=sorted[shown],div=document.createElement('div');div.className='grp';
       div.innerHTML='<h3>Grupp '+(shown+1)+' · '+g.length+' filer</h3>';
+      const ctx=nd?addActions(div,g):null;
       const pics=document.createElement('div');pics.className='pics';
       let from=0;
       const btn=document.createElement('button');btn.style.alignSelf='center';
       const upd=()=>{btn.hidden=from>=g.length;btn.textContent='Visa fler i gruppen ('+(g.length-from)+' kvar)'};
-      btn.onclick=()=>{from=addPics(g,pics,from,btn);upd()};
+      btn.onclick=()=>{from=addPics(g,pics,from,btn,ctx);upd()};
       pics.appendChild(btn);
-      from=addPics(g,pics,0,btn);upd();
+      from=addPics(g,pics,0,btn,ctx);upd();
       div.appendChild(pics);el.insertBefore(div,more);
     }
+    if(keep)keep.n=Math.max(keep.n,shown);
     more.hidden=shown>=sorted.length;
     more.textContent='Visa fler ('+(sorted.length-shown)+' grupper kvar)';
   }
@@ -1114,7 +1258,7 @@ function renderImg(){
   $('imgStat').innerHTML=[`${st.recs.length} bilder lästa`,`${st.exact.length} grupper med identiska filer`,st.ok.some(v=>v)?`${st.sim.length} grupper med liknande bilder`:'',st.errors?`${st.errors} bild(er) kunde inte läsas`:''].filter(Boolean).map(t=>`<span class="pill">${t}</span>`).join('');
   const res=$('imgRes');res.innerHTML='<h2 class="sec">Identiska filer</h2><div id="gExact"></div><h2 class="sec">Liknande bilder'+(st.partial?' (delvis)':'')+'</h2><div id="gSim"></div>';
   renderGroups($('gExact'),st.exact,st.recs);
-  renderGroups($('gSim'),st.sim,st.recs);
+  renderGroups($('gSim'),st.sim,st.recs,{nd:true,keep:st.keepSim||(st.keepSim={n:0})});
 }
 
 $('imgGo').onclick=async()=>{
@@ -1129,6 +1273,12 @@ $('imgStop').onclick=()=>{imgAbort=true};
 $('tol').oninput=()=>{$('tolV').textContent=tolTxt(+$('tol').value)};$('tolV').textContent=tolTxt(+$('tol').value);
 $('tol').onchange=()=>{if(imgState&&!$('imgGo').disabled)groupSimilar()};
 $('chain').onchange=()=>{if(imgState&&!$('imgGo').disabled)groupSimilar()};
+$('showNd').onchange=()=>{
+  try{localStorage.setItem('nk-shownd',$('showNd').checked?'1':'0')}catch(e){}
+  if(imgState&&!$('imgGo').disabled)groupSimilar();
+  if(refState)renderRef();
+};
+try{$('showNd').checked=localStorage.getItem('nk-shownd')==='1'}catch(e){}
 $('imgRes').onclick=e=>{
   const b=e.target.closest('button.num');if(!b)return;
   const old=b.textContent;
@@ -1780,7 +1930,9 @@ async function runRefFast(file,where){
   try{
     refShow('Läser av vald bild…',0,1);
     const rh=await dhash(file).catch(()=>null),rsha=await sha256(file);
+    await ndLoad();
     const H=await refHashAll();
+    await ndPrime(H.recs);
     const n=H.recs.length,ldist=new Float32Array(n),ident=new Uint8Array(n),self=new Uint8Array(n);
     const refOk=!!rh&&rh.length===FP_LEN&&rh[0]===0,cache=(await kvGet('imgcache'))||{ph:{},sha:{}};
     for(let i=0;i<n;i++){
@@ -1795,18 +1947,27 @@ async function runRefFast(file,where){
       if(refAbort)throw {aborted:true};
     }
     await kvSet('imgcache',cache);
-    refState={mode:'fast',where,file,refPath,recs:H.recs,ok:H.ok,ldist,ident,self,refOk};
+    refState={mode:'fast',where,refSha:rsha,file,refPath,recs:H.recs,ok:H.ok,ldist,ident,self,refOk};
     renderRef();refShow('Klart.',1,1);
   }catch(err){
     if(err&&err.aborted)refShow('Avbrutet.',0,1);
     else alert('Något gick fel: '+(err&&err.message||err));
   }finally{refBusy=false;$('refPick').disabled=false;$('refStop').hidden=true}
 }
+function ndRefActive(st){return ndOn()&&(st.mode==='fast'||clsMode()==='dup')}
+function ndRefMarked(st,i){return !!(ndRefActive(st)&&ND.map.size&&st.refSha&&ndIsMarked({sha:st.refSha},st.recs[i]))}
+async function refNd(on,i){
+  const st=refState;if(!st)return;
+  const rr={file:st.file,sha:st.refSha,name:st.file.name,size:st.file.size};
+  try{on?await ndMark([[rr,st.recs[i]]]):await ndUnmark([[rr,st.recs[i]]])}catch(e){alert('Fel: '+e.message)}
+  renderRef();
+}
 function renderRef(){
   const st=refState;if(!st)return;
   const T=+$('tol1').value,el=$('refRes'),idx=[];
   for(let i=0;i<st.recs.length;i++){
     if(st.self[i]||st.recs[i].deleted)continue;
+    if(ndRefMarked(st,i)&&!$('showNd').checked)continue; // markerad som inte dubblett
     if(st.mode==='detail'){
       const md=clsMode();
       if(st.ident[i]){if(md==='dup')idx.push(i)}
@@ -1823,6 +1984,7 @@ function renderRef(){
   const pics=el.querySelector('.pics'),grp=el.querySelector('.grp');
   const PAGE=40;let shown=0;
   const more=document.createElement('button');more.style.marginTop='10px';
+  const ndBtn=i=>ndRefMarked(st,i)?'<div class="refact"><span class="badge" title="Markerad som inte dubblett av vald bild">≠ markerad</span><button class="edit" data-act="ndun" data-i="'+i+'">Ta bort markering</button></div>':'<div class="refact"><button class="edit" data-act="nd" data-i="'+i+'" title="Markera att den här bilden inte är en dubblett av vald bild">≠ Inte dubblett</button></div>';
   function card(k){
     const r=list[k],p=document.createElement('div');p.className='pic';
     let nm,badge;
@@ -1832,7 +1994,7 @@ function renderRef(){
       badge=st.ident[i]?'<span class="badge">identisk</span>':(st.mode==='detail'?'<span class="badge" title="Antal detaljer som sitter på samma plats efter skala och förskjutning. Siffran efteråt är hur lika bildpunkterna är efter inpassning (1 = helt lika); från '+SAME_T.toString().replace('.',',')+' räknas det som samma bild.">'+st.inl[i]+' detaljer · '+(st.cls[i]>=SAME_T?'samma bild':'samma motiv')+(st.cls[i]>=0?' '+st.cls[i].toFixed(2).replace('.',','):'')+'</span>':'<span class="badge" title="Avstånd mellan bilderna (0 = lika). Toleransen anger högsta tillåtna avstånd.">avstånd '+st.ldist[i].toFixed(2).replace('.',',')+'</span>');
     }
     p.innerHTML='<canvas width="190" height="140"></canvas><div class="meta">'+nm+badge+'</div><div class="dim meta">'+fmtSize(r.size)+'</div>'
-      +(k===0?(st.refPath?'<div class="refact"><button class="edit" data-act="ren" data-path="'+escA(st.refPath)+'">✎ Byt namn</button><button class="edit" data-act="del" data-path="'+escA(st.refPath)+'">Flytta till _Raderade</button></div>':'<div class="dim meta">'+(st.where==='trash'?'Ligger i _Raderade (en mapp som appen hoppar över), kan inte döpas om eller flyttas härifrån.':'Ligger utanför vald katalog, kan inte döpas om eller flyttas härifrån.')+'</div>'):'');
+      +(k===0?(st.refPath?'<div class="refact"><button class="edit" data-act="ren" data-path="'+escA(st.refPath)+'">✎ Byt namn</button><button class="edit" data-act="del" data-path="'+escA(st.refPath)+'">Flytta till _Raderade</button></div>':'<div class="dim meta">'+(st.where==='trash'?'Ligger i _Raderade (en mapp som appen hoppar över), kan inte döpas om eller flyttas härifrån.':'Ligger utanför vald katalog, kan inte döpas om eller flyttas härifrån.')+'</div>'):(ndRefActive(st)&&k>0?ndBtn(idx[k-1]):''));
     const cv=p.querySelector('canvas');cv.title='Dubbelklicka för att visa större';
     cv.ondblclick=()=>openViewer(list,k);
     pics.appendChild(p);lazyThumb(r,p);
@@ -1901,7 +2063,9 @@ async function runRefDetail(file,where){
   try{
     refShow('Läser av vald bild…',0,1);
     const R=await analyseFile(file,true,true),rsha=await sha256(file);
+    await ndLoad();
     const recs=await refBuildRecs(),n=recs.length;
+    await ndPrime(recs);
     const A=await ensureAnalysis(recs,refShow,()=>refAbort);
     if(A.aborted)throw {aborted:true};
     const inl=new Uint16Array(n),gd=new Float32Array(n),ident=new Uint8Array(n),self=new Uint8Array(n),models=new Array(n),cls=new Float32Array(n).fill(-1);
@@ -1931,7 +2095,7 @@ async function runRefDetail(file,where){
         if(refAbort)throw {aborted:true};
       }
     }
-    refState={mode:'detail',where,file,refPath,recs,inl,gd,cls,ident,self};
+    refState={mode:'detail',where,refSha:rsha,file,refPath,recs,inl,gd,cls,ident,self};
     renderRef();refShow('Klart.',1,1);
   }catch(err){
     if(err&&err.aborted)refShow('Avbrutet. Det som hunnit läsas är sparat till nästa gång.',0,1);
@@ -1941,6 +2105,7 @@ async function runRefDetail(file,where){
 $('tol1').onchange=()=>renderRef();
 $('refRes').onclick=e=>{
   const a=e.target.closest('button[data-act]');
+  if(a&&(a.dataset.act==='nd'||a.dataset.act==='ndun')){refNd(a.dataset.act==='nd',+a.dataset.i);return}
   if(a){if(a.dataset.act==='ren')startRename(a.dataset.path);else startDelete(a.dataset.path);return}
   $('imgRes').onclick(e);
 };
